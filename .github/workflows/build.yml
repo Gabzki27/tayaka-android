@@ -7,20 +7,26 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Unzip project
-        run: unzip -q TAYA_KA_Android_Project.zip -d project
+      - name: Find the project
+        run: |
+          ls -la
+          Z=$(ls *.zip 2>/dev/null | head -1)
+          if [ -n "$Z" ]; then echo "Unzipping $Z"; unzip -q "$Z" -d project; fi
+          G=$(find . -path '*/android/gradlew' | head -1)
+          if [ -z "$G" ]; then echo "PROJECT NOT FOUND - upload the zip file first"; exit 1; fi
+          echo "ANDROID_DIR=$(dirname "$G")" >> $GITHUB_ENV
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
       - uses: android-actions/setup-android@v3
       - name: Build APK
-        working-directory: project/tayaka-android/android
         run: |
+          cd "$ANDROID_DIR"
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
       - name: Rename APK
-        run: cp project/tayaka-android/android/app/build/outputs/apk/debug/app-debug.apk TAYA-KA.apk
+        run: cp "$ANDROID_DIR/app/build/outputs/apk/debug/app-debug.apk" TAYA-KA.apk
       - uses: actions/upload-artifact@v4
         with:
           name: TAYA-KA-apk
